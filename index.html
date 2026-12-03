@@ -13,11 +13,31 @@
              font-weight:600; color:#444; font-size:16px; }
   .topbar .dot { width:9px; height:9px; border-radius:50%; background:var(--accent); display:inline-block; }
   header { text-align:center; padding:28px 20px 6px; max-width:1100px; margin:0 auto; }
-  h1 { font-size:42px; line-height:1.2; font-weight:700; margin:0 0 18px; }
+  h1 { font-size:clamp(30px, 4.4vw, 52px); line-height:1.15; font-weight:700; margin:0 auto 20px; max-width:1200px; }
   h1 .name { color:var(--accent); }
-  .authors { font-size:20px; margin:0 0 4px; }
-  .affil { font-size:17px; color:var(--sub); margin:0 0 26px; }
+  .authors { font-size:21px; line-height:1.5; margin:0 0 4px; }
+  .affil { font-size:18px; line-height:1.5; color:var(--sub); margin:0; }
+  .authors .ab { display:inline-block; margin:0 4px; }
+  .affil .ab { display:inline-block; margin:0 10px; }
   .authors sup, .affil sup { font-size:0.65em; }
+  .affil sup { margin-right:2px; }
+  .pub-links { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:22px 0 30px; }
+  .pub-btn { display:inline-flex; align-items:center; gap:10px; padding:6px 20px 6px 6px; border-radius:999px;
+              background:var(--btn); color:#fff; font-size:17px; font-weight:600; line-height:1; text-decoration:none;
+              box-shadow:0 1px 2px rgba(20,24,28,.12), 0 4px 12px rgba(20,24,28,.10); transition:background .18s, transform .18s; }
+  .pub-btn .ico { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; flex:none;
+                   background:rgba(255,255,255,.14); }
+  .pub-btn:not(.soon):hover { background:var(--accent); transform:translateY(-2px); }
+  .pub-btn.soon { cursor:default; position:relative; }
+  .pub-btn.soon::after { content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 9px);
+                          transform:translate(-50%, 4px); padding:5px 11px; border-radius:6px; background:#222; color:#fff;
+                          font-size:14px; font-weight:400; white-space:nowrap; opacity:0; pointer-events:none;
+                          transition:opacity .15s, transform .15s; }
+  .pub-btn.soon::before { content:""; position:absolute; left:50%; bottom:calc(100% + 3px); transform:translate(-50%, 4px);
+                           border:6px solid transparent; border-top-color:#222; border-bottom:0; opacity:0;
+                           transition:opacity .15s, transform .15s; }
+  .pub-btn.soon:hover::after, .pub-btn.soon:focus-visible::after,
+  .pub-btn.soon:hover::before, .pub-btn.soon:focus-visible::before { opacity:1; transform:translate(-50%, 0); }
   .bibwrap { position:relative; }
   .copy { position:absolute; top:8px; right:8px; font:inherit; font-size:14px; padding:2px 12px; border-radius:999px;
            border:1px solid #bbb; background:#fff; color:#333; cursor:pointer; }
@@ -74,11 +94,17 @@
 <body>
 <header>
   <h1><span class="name">KeyLoc</span>: Keypoints, Not Gaussians, as Landmarks for Visual Relocalization</h1>
-  <p class="authors">Wenlei Yang<sup>1</sup>, Alessio Mazzucchelli<sup>2,3</sup>, Elisa Ricci<sup>4,2</sup>,
-    Gabriele Costante<sup>5</sup>, Yiming Wang<sup>2</sup>, Simone Felicioni<sup>4</sup></p>
-  <p class="affil"><sup>1</sup>Politecnico di Milano &nbsp; <sup>2</sup>Fondazione Bruno Kessler &nbsp;
-    <sup>3</sup>Universitat Polit&egrave;cnica de Catalunya &nbsp; <sup>4</sup>University of Trento &nbsp;
-    <sup>5</sup>University of Perugia</p>
+  <p class="authors"><span class="ab">Wenlei Yang<sup>1</sup>,</span> <span class="ab">Alessio Mazzucchelli<sup>2,3</sup>,</span>
+    <span class="ab">Elisa Ricci<sup>4,2</sup>,</span> <span class="ab">Gabriele Costante<sup>5</sup>,</span>
+    <span class="ab">Yiming Wang<sup>2</sup>,</span> <span class="ab">Simone Felicioni<sup>4</sup></span></p>
+  <p class="affil"><span class="ab"><sup>1</sup>Politecnico di Milano</span> <span class="ab"><sup>2</sup>Fondazione Bruno Kessler</span>
+    <span class="ab"><sup>3</sup>Universitat Polit&egrave;cnica de Catalunya</span><br>
+    <span class="ab"><sup>4</sup>University of Trento</span>
+    <span class="ab"><sup>5</sup>University of Perugia</span></p>
+  <div class="pub-links">
+      <a class="pub-btn soon" aria-disabled="true" tabindex="0" data-tip="Coming soon"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg></span><span>arXiv</span></a>
+      <a class="pub-btn soon" aria-disabled="true" tabindex="0" data-tip="Coming soon"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span><span>Code</span></a>
+  </div>
 </header>
 <main>
   <section>
