@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyLoc: Keypoints, Not Gaussians, as Landmarks for Visual Relocalization</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#111; --sub:#666; --line:#ddd; --accent:#3c7dd9; --btn:#363636; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Titillium Web","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:#fff;
+          font-size:18px; line-height:1.55; }
+  a { color:var(--accent); text-decoration:none; }
+  .topbar { max-width:1100px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; gap:14px;
+             font-weight:600; color:#444; font-size:16px; }
+  .topbar .dot { width:9px; height:9px; border-radius:50%; background:var(--accent); display:inline-block; }
+  header { text-align:center; padding:28px 20px 6px; max-width:1100px; margin:0 auto; }
+  h1 { font-size:42px; line-height:1.2; font-weight:700; margin:0 0 18px; }
+  h1 .name { color:var(--accent); }
+  .authors { font-size:20px; margin:0 0 4px; }
+  .affil { font-size:17px; color:var(--sub); margin:0 0 26px; }
+  .authors sup, .affil sup { font-size:0.65em; }
+  .bibwrap { position:relative; }
+  .copy { position:absolute; top:8px; right:8px; font:inherit; font-size:14px; padding:2px 12px; border-radius:999px;
+           border:1px solid #bbb; background:#fff; color:#333; cursor:pointer; }
+  .copy:hover { border-color:#666; }
+  .venue { font-size:20px; font-weight:600; margin:6px 0 18px; }
+  .btns { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:26px; }
+  .btn { display:inline-flex; align-items:center; gap:7px; background:var(--btn); color:#fff; border-radius:999px;
+          padding:7px 18px; font-size:17px; }
+  .btn svg { width:18px; height:18px; fill:none; stroke:#fff; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+  .btn[aria-disabled=true] { opacity:.55; pointer-events:none; }
+  main { max-width:1100px; margin:0 auto; padding:0 20px 60px; }
+  section { margin:0 0 44px; }
+  h2 { font-size:30px; font-weight:600; text-align:center; margin:44px 0 18px; padding-bottom:6px; }
+  p.body { text-align:justify; margin:0 auto; max-width:900px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+  figure { margin:0; }
+  figcaption { text-align:center; color:var(--sub); font-size:19px; font-weight:300; margin-top:6px; }
+  figcaption .err { font-size:15px; }
+  .where { text-align:center; color:#999; font-size:15px; margin:2px 0 26px; }
+  .lead { text-align:center; font-size:20px; margin:4px auto 0; max-width:960px; }
+  .figure img { width:100%; display:block; }
+  .figcap { text-align:center; color:var(--sub); font-size:16px; margin-top:8px; }
+  pre { background:#f5f5f5; padding:16px 18px; border-radius:6px; font-size:14px; overflow-x:auto; line-height:1.45; }
+  .tabs { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+  .tab { font:inherit; font-size:16px; padding:5px 16px; border-radius:999px; border:1px solid #bbb; background:#fff;
+          color:#333; cursor:pointer; }
+  .tab:hover { border-color:#666; }
+  .tab.on, .mtab.on { background:var(--btn); border-color:var(--btn); color:#fff; }
+  .mtab { font:inherit; font-size:16px; padding:5px 16px; border-radius:999px; border:1px solid #bbb; background:#fff;
+           color:#333; cursor:pointer; }
+  .hidden { display:none !important; }
+  .vtab { font:inherit; font-size:16px; padding:5px 16px; border-radius:999px; border:1px solid #bbb; background:#fff;
+           color:#333; cursor:pointer; }
+  .vtab.on { background:var(--btn); border-color:var(--btn); color:#fff; }
+  .tbreak { flex-basis:100%; height:0; }
+  .tlabel { font-size:15px; color:var(--sub); align-self:center; min-width:150px; text-align:right; margin-right:4px; }
+  video { width:100%; display:block; background:#fff; }
+  /* comparison slider */
+  .cmp { position:relative; width:100%; overflow:hidden; cursor:ew-resize; user-select:none; touch-action:none;
+          background:#eee; --pos:50%; }
+  .cmp img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
+  .cmp .top { clip-path:inset(0 calc(100% - var(--pos)) 0 0); }
+  .bar { position:absolute; top:0; bottom:0; left:var(--pos); width:2px; margin-left:-1px; background:rgba(255,255,255,.9);
+          pointer-events:none; }
+  .knob { position:absolute; top:10%; left:50%; width:40px; height:40px; margin-left:-20px; border-radius:50%;
+           background:rgba(255,236,200,.75); display:flex; align-items:center; justify-content:center;
+           box-shadow:0 1px 4px rgba(0,0,0,.3); }
+  .knob svg { width:22px; height:22px; fill:none; stroke:#333; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .tag { position:absolute; bottom:8px; padding:1px 7px; background:rgba(0,0,0,.72); color:#fff; font-size:17px;
+          font-family:Arial,sans-serif; pointer-events:none; }
+  .tag.l { left:8px; } .tag.r { right:8px; }
+  @media (max-width:760px) { .pair { grid-template-columns:1fr; } h1 { font-size:30px; } }
+</style></head>
+<body>
+<header>
+  <h1><span class="name">KeyLoc</span>: Keypoints, Not Gaussians, as Landmarks for Visual Relocalization</h1>
+  <p class="authors">Wenlei Yang<sup>1</sup>, Alessio Mazzucchelli<sup>2,3</sup>, Elisa Ricci<sup>4,2</sup>,
+    Gabriele Costante<sup>5</sup>, Yiming Wang<sup>2</sup>, Simone Felicioni<sup>4</sup></p>
+  <p class="affil"><sup>1</sup>Politecnico di Milano &nbsp; <sup>2</sup>Fondazione Bruno Kessler &nbsp;
+    <sup>3</sup>Universitat Polit&egrave;cnica de Catalunya &nbsp; <sup>4</sup>University of Trento &nbsp;
+    <sup>5</sup>University of Perugia</p>
+</header>
+<main>
+  <section>
+    <h2>Estimated Camera Trajectories</h2>
+    <div class="tabs">
+      <span class="tlabel">7-Scenes</span>
+      <button class="vtab on" data-g="orbit" data-v="orbit_redkitchen">Red Kitchen</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_pumpkin">Pumpkin</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_office">Office</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_chess">Chess</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_fire">Fire</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_heads">Heads</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_stairs">Stairs</button>
+      <span class=tbreak></span><span class="tlabel">Cambridge Landmarks</span>
+      <button class="vtab" data-g="orbit" data-v="orbit_GreatCourt">Great Court</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_StMarysChurch">St Mary's Church</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_KingsCollege">King's College</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_OldHospital">Old Hospital</button>
+      <button class="vtab" data-g="orbit" data-v="orbit_ShopFacade">Shop Facade</button>
+    </div>
+    <video class="vpane" id="orbit_redkitchen" data-g="orbit" src="assets/videos/orbit_redkitchen.mp4" poster="assets/videos/orbit_redkitchen.jpg" muted loop playsinline preload="auto" autoplay controls></video>
+    <video class="vpane hidden" id="orbit_pumpkin" data-g="orbit" src="assets/videos/orbit_pumpkin.mp4" poster="assets/videos/orbit_pumpkin.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_office" data-g="orbit" src="assets/videos/orbit_office.mp4" poster="assets/videos/orbit_office.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_chess" data-g="orbit" src="assets/videos/orbit_chess.mp4" poster="assets/videos/orbit_chess.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_fire" data-g="orbit" src="assets/videos/orbit_fire.mp4" poster="assets/videos/orbit_fire.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_heads" data-g="orbit" src="assets/videos/orbit_heads.mp4" poster="assets/videos/orbit_heads.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_stairs" data-g="orbit" src="assets/videos/orbit_stairs.mp4" poster="assets/videos/orbit_stairs.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_GreatCourt" data-g="orbit" src="assets/videos/orbit_GreatCourt.mp4" poster="assets/videos/orbit_GreatCourt.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_StMarysChurch" data-g="orbit" src="assets/videos/orbit_StMarysChurch.mp4" poster="assets/videos/orbit_StMarysChurch.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_KingsCollege" data-g="orbit" src="assets/videos/orbit_KingsCollege.mp4" poster="assets/videos/orbit_KingsCollege.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_OldHospital" data-g="orbit" src="assets/videos/orbit_OldHospital.mp4" poster="assets/videos/orbit_OldHospital.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="orbit_ShopFacade" data-g="orbit" src="assets/videos/orbit_ShopFacade.mp4" poster="assets/videos/orbit_ShopFacade.jpg" muted loop playsinline preload="none" controls></video>
+    <p class="lead">Estimated poses of all test images, coloured by translation error (cyan: accurate, magenta: &ge; 2&times;
+    the recall threshold). <b>KeyLoc</b> stays accurate where the rendering-based baselines drift.</p>
+  </section>
+
+  <section>
+    <div class="tabs">
+      <button class="tab on" data-t="q0">St Mary's Church</button>
+      <button class="tab" data-t="q1">Great Court</button>
+      <button class="tab" data-t="q2">Old Hospital</button>
+      <button class="tab" data-t="q3">Stairs</button>
+      <button class="tab" data-t="q4">Fire</button>
+      <button class="tab" data-t="q5">Red Kitchen</button>
+    </div>
+    <div class="pair tabpane" id="q0">
+      <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/StMarysChurch_seq13_frame00139/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/StMarysChurch_seq13_frame00139/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. Ours <span class="err">(7.0 cm, 0.40°)</span></figcaption></figure>
+      <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/StMarysChurch_seq13_frame00139/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/StMarysChurch_seq13_frame00139/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. ULF-Loc <span class="err">(41.27 m, 60.82°)</span></figcaption></figure>
+    </div>
+    <p class="where tabpane" id="q0-w">Cambridge Landmarks &middot; St Mary's Church</p>
+    <div class="pair tabpane hidden" id="q1">
+      <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/GreatCourt_seq1_frame00083/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/GreatCourt_seq1_frame00083/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. Ours <span class="err">(9.9 cm, 0.08°)</span></figcaption></figure>
+      <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/GreatCourt_seq1_frame00083/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/GreatCourt_seq1_frame00083/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. ULF-Loc <span class="err">(5.72 m, 4.60°)</span></figcaption></figure>
+    </div>
+    <p class="where tabpane hidden" id="q1-w">Cambridge Landmarks &middot; Great Court</p>
+    <div class="pair tabpane hidden" id="q2">
+      <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/OldHospital_seq8_frame00100/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/OldHospital_seq8_frame00100/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. Ours <span class="err">(4.2 cm, 0.14°)</span></figcaption></figure>
+      <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/OldHospital_seq8_frame00100/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/OldHospital_seq8_frame00100/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. ULF-Loc <span class="err">(22.6 cm, 0.22°)</span></figcaption></figure>
+    </div>
+    <p class="where tabpane hidden" id="q2-w">Cambridge Landmarks &middot; Old Hospital</p>
+    <div class="pair tabpane hidden" id="q3">
+      <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/stairs_seq-01_frame-000027/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/stairs_seq-01_frame-000027/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. Ours <span class="err">(9.5 mm, 0.36°)</span></figcaption></figure>
+      <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/stairs_seq-01_frame-000027/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/stairs_seq-01_frame-000027/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. ULF-Loc <span class="err">(33.3 cm, 6.97°)</span></figcaption></figure>
+    </div>
+    <p class="where tabpane hidden" id="q3-w">7-Scenes &middot; Stairs</p>
+    <div class="pair tabpane hidden" id="q4">
+      <figure><div class="cmp" style="aspect-ratio:640/478">
+        <img src="assets/fire_seq-03_frame-000993/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/fire_seq-03_frame-000993/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. Ours <span class="err">(6.0 mm, 0.18°)</span></figcaption></figure>
+      <figure><div class="cmp" style="aspect-ratio:640/478">
+        <img src="assets/fire_seq-03_frame-000993/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/fire_seq-03_frame-000993/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. ULF-Loc <span class="err">(1.59 m, 179.81°)</span></figcaption></figure>
+    </div>
+    <p class="where tabpane hidden" id="q4-w">7-Scenes &middot; Fire</p>
+    <div class="pair tabpane hidden" id="q5">
+      <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/redkitchen_seq-12_frame-000424/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/redkitchen_seq-12_frame-000424/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. Ours <span class="err">(4.5 mm, 0.13°)</span></figcaption></figure>
+      <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/redkitchen_seq-12_frame-000424/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/redkitchen_seq-12_frame-000424/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+        <figcaption>Query vs. ULF-Loc <span class="err">(19.1 cm, 2.84°)</span></figcaption></figure>
+    </div>
+    <p class="where tabpane hidden" id="q5-w">7-Scenes &middot; Red Kitchen</p>
+    <p class="lead"><b>KeyLoc</b> recovers accurate camera poses where rendering-based localization drifts:
+    drag the slider, the render at our pose stays aligned with the query photo.</p>
+  </section>
+
+  <section>
+    <h2>Abstract</h2>
+    <p class="body">Visual relocalization methods based on 3D Gaussian Splatting typically follow a coarse-to-fine pipeline,
+    whose coarse stage matches query keypoints to Gaussian landmarks. We find that Gaussian landmarks are limited in
+    three ways: their centers may not coincide with the 3D points seen by keypoints (<i>placement</i>), aggregating
+    features across inconsistent views weakens them (<i>descriptors</i>), and fixed budgets miss useful keypoints
+    (<i>coverage</i>). <b>KeyLoc</b> instead builds landmarks directly from training-view keypoints and estimates the
+    pose by keypoint&ndash;landmark matching, with no map rendering. On four datasets, KeyLoc alone rivals or outperforms
+    full coarse-to-fine pipelines while being the fastest at inference.</p>
+  </section>
+
+  <section>
+    <h2>Method Overview</h2>
+    <div class="tabs">
+      <span class="tlabel">7-Scenes</span>
+      <button class="vtab on" data-g="anim" data-v="anim_redkitchen">Red Kitchen</button>
+      <button class="vtab" data-g="anim" data-v="anim_pumpkin">Pumpkin</button>
+      <button class="vtab" data-g="anim" data-v="anim_office">Office</button>
+      <button class="vtab" data-g="anim" data-v="anim_chess">Chess</button>
+      <button class="vtab" data-g="anim" data-v="anim_fire">Fire</button>
+      <button class="vtab" data-g="anim" data-v="anim_heads">Heads</button>
+      <button class="vtab" data-g="anim" data-v="anim_stairs">Stairs</button>
+      <span class=tbreak></span><span class="tlabel">Cambridge Landmarks</span>
+      <button class="vtab" data-g="anim" data-v="anim_GreatCourt">Great Court</button>
+      <button class="vtab" data-g="anim" data-v="anim_StMarysChurch">St Mary's Church</button>
+      <button class="vtab" data-g="anim" data-v="anim_KingsCollege">King's College</button>
+      <button class="vtab" data-g="anim" data-v="anim_OldHospital">Old Hospital</button>
+      <button class="vtab" data-g="anim" data-v="anim_ShopFacade">Shop Facade</button>
+    </div>
+    <video class="vpane" id="anim_redkitchen" data-g="anim" src="assets/videos/anim_redkitchen.mp4" poster="assets/videos/anim_redkitchen.jpg" muted loop playsinline preload="auto" autoplay controls></video>
+    <video class="vpane hidden" id="anim_pumpkin" data-g="anim" src="assets/videos/anim_pumpkin.mp4" poster="assets/videos/anim_pumpkin.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_office" data-g="anim" src="assets/videos/anim_office.mp4" poster="assets/videos/anim_office.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_chess" data-g="anim" src="assets/videos/anim_chess.mp4" poster="assets/videos/anim_chess.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_fire" data-g="anim" src="assets/videos/anim_fire.mp4" poster="assets/videos/anim_fire.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_heads" data-g="anim" src="assets/videos/anim_heads.mp4" poster="assets/videos/anim_heads.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_stairs" data-g="anim" src="assets/videos/anim_stairs.mp4" poster="assets/videos/anim_stairs.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_GreatCourt" data-g="anim" src="assets/videos/anim_GreatCourt.mp4" poster="assets/videos/anim_GreatCourt.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_StMarysChurch" data-g="anim" src="assets/videos/anim_StMarysChurch.mp4" poster="assets/videos/anim_StMarysChurch.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_KingsCollege" data-g="anim" src="assets/videos/anim_KingsCollege.mp4" poster="assets/videos/anim_KingsCollege.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_OldHospital" data-g="anim" src="assets/videos/anim_OldHospital.mp4" poster="assets/videos/anim_OldHospital.jpg" muted loop playsinline preload="none" controls></video>
+    <video class="vpane hidden" id="anim_ShopFacade" data-g="anim" src="assets/videos/anim_ShopFacade.mp4" poster="assets/videos/anim_ShopFacade.jpg" muted loop playsinline preload="none" controls></video>
+    <p class="figcap">KeyLoc builds its landmark map from the training views (the actual runs, counts from their logs).
+    <b>Initialization:</b> views are processed one at a time; keypoints are associated to existing landmarks they
+    re-observe or start new ones (lifted with the rendered depth). <b>Refinement:</b> robust multi-view triangulation of
+    every track. <b>Selection:</b> unstable landmarks are removed. At query time, the image is localized directly against
+    these landmarks, with no rendering.</p>
+  </section>
+
+  <section>
+    <h2>Comparisons to Baseline Methods</h2>
+    <p class="body" style="text-align:center">For each baseline, a query where it fails badly while KeyLoc stays
+    accurate (one Cambridge Landmarks, one 7-Scenes scene). Each slider: query photo vs. the map rendered at the estimated
+    pose (translation / rotation error in brackets).</p>
+    <div style="height:18px"></div>
+    <div class="tabs">
+      <button class="mtab on" data-m="ulfloc" data-name="ULF-Loc">ULF-Loc</button>
+      <button class="mtab" data-m="splitgsloc" data-name="SplitGS-Loc">SplitGS-Loc</button>
+      <button class="mtab" data-m="stdloc" data-name="STDLoc">STDLoc</button>
+      <button class="mtab" data-m="splathloc" data-name="SplatHLoc">SplatHLoc</button>
+    </div>
+    <div class="mpane" data-m="ulfloc">
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/GreatCourt_seq1_frame00057/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/GreatCourt_seq1_frame00057/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(8.5 cm, 0.11°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/GreatCourt_seq1_frame00057/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/GreatCourt_seq1_frame00057/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. ULF-Loc <span class="err">(8.45 m, 6.35°)</span></figcaption></figure>
+      </div>
+      <p class="where">Cambridge Landmarks &middot; Great Court</p>
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/stairs_seq-04_frame-000489/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/stairs_seq-04_frame-000489/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(7.9 mm, 0.25°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/stairs_seq-04_frame-000489/ulfloc.jpg" alt="ULF-Loc render">
+        <img class="top" src="assets/stairs_seq-04_frame-000489/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">ULF-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. ULF-Loc <span class="err">(92.8 cm, 2.67°)</span></figcaption></figure>
+      </div>
+      <p class="where">7-Scenes &middot; Stairs</p>
+    </div>
+    <div class="mpane hidden" data-m="splitgsloc">
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/OldHospital_seq8_frame00029/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/OldHospital_seq8_frame00029/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(7.1 cm, 0.10°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/OldHospital_seq8_frame00029/splitgsloc.jpg" alt="SplitGS-Loc render">
+        <img class="top" src="assets/OldHospital_seq8_frame00029/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">SplitGS-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. SplitGS-Loc <span class="err">(1.00 m, 1.35°)</span></figcaption></figure>
+      </div>
+      <p class="where">Cambridge Landmarks &middot; Old Hospital</p>
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/stairs_seq-01_frame-000027/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/stairs_seq-01_frame-000027/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(9.5 mm, 0.36°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/stairs_seq-01_frame-000027/splitgsloc.jpg" alt="SplitGS-Loc render">
+        <img class="top" src="assets/stairs_seq-01_frame-000027/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">SplitGS-Loc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. SplitGS-Loc <span class="err">(15.4 cm, 4.40°)</span></figcaption></figure>
+      </div>
+      <p class="where">7-Scenes &middot; Stairs</p>
+    </div>
+    <div class="mpane hidden" data-m="stdloc">
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/GreatCourt_seq1_frame00463/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/GreatCourt_seq1_frame00463/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(3.4 cm, 0.04°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/GreatCourt_seq1_frame00463/stdloc.jpg" alt="STDLoc render">
+        <img class="top" src="assets/GreatCourt_seq1_frame00463/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">STDLoc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. STDLoc <span class="err">(2.69 m, 1.58°)</span></figcaption></figure>
+      </div>
+      <p class="where">Cambridge Landmarks &middot; Great Court</p>
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/redkitchen_seq-12_frame-000398/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/redkitchen_seq-12_frame-000398/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(8.2 mm, 0.15°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/redkitchen_seq-12_frame-000398/stdloc.jpg" alt="STDLoc render">
+        <img class="top" src="assets/redkitchen_seq-12_frame-000398/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">STDLoc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. STDLoc <span class="err">(1.06 m, 14.60°)</span></figcaption></figure>
+      </div>
+      <p class="where">7-Scenes &middot; Red Kitchen</p>
+    </div>
+    <div class="mpane hidden" data-m="splathloc">
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/ShopFacade_seq1_frame00028/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/ShopFacade_seq1_frame00028/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(4.6 cm, 0.19°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:624/350">
+        <img src="assets/ShopFacade_seq1_frame00028/splathloc.jpg" alt="SplatHLoc render">
+        <img class="top" src="assets/ShopFacade_seq1_frame00028/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">SplatHLoc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. SplatHLoc <span class="err">(3.81 m, 15.10°)</span></figcaption></figure>
+      </div>
+      <p class="where">Cambridge Landmarks &middot; Shop Facade</p>
+      <div class="pair">
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/redkitchen_seq-14_frame-000132/keyloc.jpg" alt="Ours render">
+        <img class="top" src="assets/redkitchen_seq-14_frame-000132/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">Ours</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. Ours <span class="err">(3.4 mm, 0.09°)</span></figcaption></figure>
+        <figure><div class="cmp" style="aspect-ratio:640/477">
+        <img src="assets/redkitchen_seq-14_frame-000132/splathloc.jpg" alt="SplatHLoc render">
+        <img class="top" src="assets/redkitchen_seq-14_frame-000132/query.jpg" alt="query">
+        <span class="tag l">Query</span><span class="tag r">SplatHLoc</span>
+        <div class="bar"><div class="knob"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18"/></svg></div></div>
+      </div>
+          <figcaption>Query vs. SplatHLoc <span class="err">(82.6 cm, 11.64°)</span></figcaption></figure>
+      </div>
+      <p class="where">7-Scenes &middot; Red Kitchen</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Video Results</h2>
+    <p class="body" style="text-align:center">Test sequences frame by frame: the query, and the map rendered at the pose of
+    each method. Cyan lines are the query's edges drawn on the renders; a green border means the pose is within the
+    recall threshold, red that it is not. The curve below tracks the translation error of each method.</p>
+    <div style="height:14px"></div>
+    <div class="tabs">
+      <button class="vtab on" data-g="clip" data-v="clip_redkitchen_seq-03_win683_old">Red Kitchen</button>
+      <button class="vtab" data-g="clip" data-v="clip_StMarysChurch_seq13_vs_SplitGS-Loc+ULF-Loc">St Mary's Church</button>
+    </div>
+    <video class="vpane" id="clip_redkitchen_seq-03_win683_old" data-g="clip" src="assets/videos/clip_redkitchen_seq-03_win683_old.mp4" poster="assets/videos/clip_redkitchen_seq-03_win683_old.jpg" muted loop playsinline preload="auto" autoplay controls></video>
+    <video class="vpane hidden" id="clip_StMarysChurch_seq13_vs_SplitGS-Loc+ULF-Loc" data-g="clip" src="assets/videos/clip_StMarysChurch_seq13_vs_SplitGS-Loc+ULF-Loc.mp4" poster="assets/videos/clip_StMarysChurch_seq13_vs_SplitGS-Loc+ULF-Loc.jpg" muted loop playsinline preload="none" controls></video>
+  </section>
+
+  <section>
+    <h2>BibTeX</h2>
+    <div class="bibwrap"><button class="copy" type="button">Copy</button>
+<pre id="bibtex">@article{yang2026keyloc,
+  title   = {KeyLoc: Keypoints, Not Gaussians, as Landmarks for Visual Relocalization},
+  author  = {Yang, Wenlei and Mazzucchelli, Alessio and Ricci, Elisa and Costante, Gabriele and Wang, Yiming and Felicioni, Simone},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre></div>
+  </section>
+</main>
+<script>
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('hidden',
+      p.id !== b.dataset.t && p.id !== b.dataset.t + '-w'));
+  }));
+  document.querySelectorAll('.vtab').forEach(b => b.addEventListener('click', () => {
+    const g = b.dataset.g;
+    document.querySelectorAll('.vtab[data-g="' + g + '"]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.vpane[data-g="' + g + '"]').forEach(v => {
+      const show = v.id === b.dataset.v;
+      v.classList.toggle('hidden', !show);
+      if (show) { v.preload = 'auto'; v.currentTime = 0; v.play(); } else v.pause();
+    });
+  }));
+  const ERR = {"StMarysChurch_seq13_frame00139": {"keyloc": "7.0 cm, 0.40\u00b0", "ulfloc": "41.27 m, 60.82\u00b0", "splitgsloc": "2.08 m, 2.55\u00b0", "stdloc": "8.84 m, 8.36\u00b0", "splathloc": "5.42 m, 4.79\u00b0"}, "GreatCourt_seq1_frame00083": {"keyloc": "9.9 cm, 0.08\u00b0", "ulfloc": "5.72 m, 4.60\u00b0", "splitgsloc": "4.8 cm, 0.05\u00b0", "stdloc": "5.3 cm, 0.04\u00b0", "splathloc": "11.4 cm, 0.11\u00b0"}, "OldHospital_seq8_frame00100": {"keyloc": "4.2 cm, 0.14\u00b0", "ulfloc": "22.6 cm, 0.22\u00b0", "splitgsloc": "7.8 cm, 0.23\u00b0", "stdloc": "13.3 cm, 0.22\u00b0", "splathloc": "5.4 cm, 0.08\u00b0"}, "stairs_seq-01_frame-000027": {"keyloc": "9.5 mm, 0.36\u00b0", "ulfloc": "33.3 cm, 6.97\u00b0", "splitgsloc": "15.4 cm, 4.40\u00b0", "stdloc": "17.5 cm, 4.55\u00b0", "splathloc": "6.1 cm, 1.74\u00b0"}, "fire_seq-03_frame-000993": {"keyloc": "6.0 mm, 0.18\u00b0", "ulfloc": "1.59 m, 179.81\u00b0", "splitgsloc": "8.5 mm, 0.44\u00b0", "stdloc": "1.1 cm, 0.32\u00b0", "splathloc": "1.6 cm, 0.79\u00b0"}, "redkitchen_seq-12_frame-000424": {"keyloc": "4.5 mm, 0.13\u00b0", "ulfloc": "19.1 cm, 2.84\u00b0", "splitgsloc": "2.9 cm, 0.97\u00b0", "stdloc": "3.0 cm, 0.09\u00b0", "splathloc": "3.66 m, 179.98\u00b0"}};
+  document.querySelectorAll('.mtab').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.mtab').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.mpane').forEach(p => p.classList.toggle('hidden', p.dataset.m !== b.dataset.m));
+  }));
+  document.querySelectorAll('.cmp').forEach(el => {
+    const set = e => {
+      const r = el.getBoundingClientRect();
+      const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+      el.style.setProperty('--pos', (x * 100) + '%');
+    };
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); set(e); });
+    el.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') set(e); });
+  });
+  const cp = document.querySelector('.copy');
+  cp.addEventListener('click', () => {
+    const t = document.getElementById('bibtex').textContent, done = () => { cp.textContent = 'Copied'; setTimeout(() => cp.textContent = 'Copy', 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done);
+    else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); }
+  });
+</script>
+</body></html>
