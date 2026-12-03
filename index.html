@@ -75,7 +75,8 @@
   .vtab.on { background:var(--btn); border-color:var(--btn); color:#fff; }
   .tbreak { flex-basis:100%; height:0; }
   .tlabel { font-size:15px; color:var(--sub); align-self:center; min-width:150px; text-align:right; margin-right:4px; }
-  video { width:100%; display:block; background:#fff; }
+  video { width:100%; display:block; background:#fff;
+           clip-path:inset(2px); }   /* hide the dark fringe Chrome's hardware video layer draws when scaling down */
   /* comparison slider */
   .cmp { position:relative; width:100%; overflow:hidden; cursor:ew-resize; user-select:none; touch-action:none;
           background:#eee; --pos:50%; }
